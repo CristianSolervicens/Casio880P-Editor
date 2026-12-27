@@ -185,7 +185,7 @@ namespace Casio880PEditor
         {
             var result = MessageBox.Show(
                 "Before uploading, execute this on your calculator:\n\n" +
-                "LOAD \"COM0:5\"\n\n" +
+                "LOAD \"COM0:5,N,8,1\"\n\n" +
                 "Make sure the calculator is waiting for data before clicking OK.\n\n" +
                 "Note: Your BASIC program lines should have line numbers (e.g., 10, 20, 30...)",
                 "Upload Instructions",
@@ -202,7 +202,7 @@ namespace Casio880PEditor
         {
             var result = MessageBox.Show(
                 "Before downloading, execute this on your calculator:\n\n" +
-                "LOAD \"COM0:5\"\n\n" +
+                "SAVE \"COM0:5\"\n\n" +
                 "Make sure the calculator is waiting for data before clicking OK.\n\n" +
                 "Note: Your BASIC program lines should have line numbers (e.g., 10, 20, 30...)",
                 "Download Instructions",
@@ -245,22 +245,53 @@ namespace Casio880PEditor
 
         private void AboutToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            MessageBox.Show(
-                $"Casio FX-880P Program Editor\n\n" +
-                $"A text editor for Casio FX-880P BASIC programs\n" +
-                $"with COM port communication support.\n\n" +
-                $"Communication Settings:\n" +
-                $"Baud Rate: {CasioSerialPort.DEFAULT_BAUD_RATE}\n" +
-                $"Parity: {CasioSerialPort.DEFAULT_PARITY}\n" +
-                $"Data Bits: {CasioSerialPort.DEFAULT_DATA_BITS}\n" +
-                $"Stop Bits: {CasioSerialPort.DEFAULT_STOP_BITS}\n" +
-                $"Descriptor: {CasioSerialPort.DESCRIPTOR}\n" +
-                $"EOF Character: {_casioPort.EndOfFileCharacter}\n\n"+
-                "Author: Cristian Solervicéns\n"+
-                "Github: https://github.com/CristianSolervicens/Casio880PEditor",
-                "About",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            const string repositoryUrl = "https://github.com/CristianSolervicens/Casio880P-Editor";
+            const string wikiUrl = repositoryUrl + "/wiki";
+
+            // A TaskDialog is used because MessageBox doesn't support clickable links
+            var page = new TaskDialogPage
+            {
+                Caption = "About",
+                Heading = "Casio FX-880P Program Editor",
+                Text =
+                    $"A text editor for Casio FX-880P BASIC programs\n" +
+                    $"with COM port communication support.\n\n" +
+                    $"Communication Settings:\n" +
+                    $"Baud Rate: {CasioSerialPort.DEFAULT_BAUD_RATE}\n" +
+                    $"Parity: {CasioSerialPort.DEFAULT_PARITY}\n" +
+                    $"Data Bits: {CasioSerialPort.DEFAULT_DATA_BITS}\n" +
+                    $"Stop Bits: {CasioSerialPort.DEFAULT_STOP_BITS}\n" +
+                    $"Descriptor: {CasioSerialPort.DESCRIPTOR}\n" +
+                    $"EOF Character: {_casioPort.EndOfFileCharacter}\n\n" +
+                    $"Author: Cristian Solervicéns\n" +
+                    $"Github: <a href=\"{repositoryUrl}\">{repositoryUrl}</a>\n" +
+                    $"Wiki: <a href=\"{wikiUrl}\">{wikiUrl}</a>",
+                Icon = TaskDialogIcon.Information,
+                EnableLinks = true,
+                AllowCancel = true,
+                SizeToContent = true,
+                Buttons = { TaskDialogButton.OK }
+            };
+            page.LinkClicked += (_, args) => OpenUrl(args.LinkHref);
+
+            TaskDialog.ShowDialog(this, page);
+        }
+
+        private void OpenUrl(string url)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Error opening {url}: {ex.Message}",
+                    "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         private void EofCtrlZToolStripMenuItem_Click(object? sender, EventArgs e)
