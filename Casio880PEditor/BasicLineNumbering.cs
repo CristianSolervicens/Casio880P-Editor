@@ -10,6 +10,12 @@ namespace Casio880PEditor
         public const int DEFAULT_INCREMENT = 10;
         public const int DEFAULT_START_LINE = 10;
 
+        // A keyword followed by one or more line numbers, e.g. "THEN 100" or "ON X GOTO 100,200".
+        // List entries may be empty ("GOTO ,200").
+        private static readonly Regex LineReferenceRegex = new(
+            @"\b(GOTO|GOSUB|THEN|ELSE|RESTORE|RESUME)(\s+)([\d,][\d,\s]*)",
+            RegexOptions.IgnoreCase);
+
         /// <summary>
         /// Parse line number from a BASIC line
         /// </summary>
@@ -47,30 +53,18 @@ namespace Casio880PEditor
         }
 
         /// <summary>
-        /// Extract all GOTO/GOSUB/ELSE line number references from a line
+        /// Extract all line number references (GOTO, GOSUB, THEN, ELSE, RESTORE, RESUME) from a line
         /// </summary>
         public static List<int> ExtractGotoGosubReferences(string line)
         {
             var references = new List<int>();
 
-            // Match GOTO, GOSUB, and ELSE followed by a line number
-            var matches = Regex.Matches(line, @"\b(GOTO|GOSUB|ELSE)\s+(\d+)", RegexOptions.IgnoreCase);
-
-            foreach (Match match in matches)
+            foreach (Match match in LineReferenceRegex.Matches(line))
             {
-                if (int.TryParse(match.Groups[2].Value, out int lineNum))
+                foreach (Match number in Regex.Matches(match.Groups[3].Value, @"\d+"))
                 {
-                    references.Add(lineNum);
-                }
-            }
-
-            // Also match THEN followed by a line number (e.g., IF A>0 THEN 100)
-            var thenMatches = Regex.Matches(line, @"\bTHEN\s+(\d+)", RegexOptions.IgnoreCase);
-            foreach (Match match in thenMatches)
-            {
-                if (int.TryParse(match.Groups[1].Value, out int lineNum))
-                {
-                    references.Add(lineNum);
+                    if (int.TryParse(number.Value, out int lineNum))
+                        references.Add(lineNum);
                 }
             }
 
@@ -78,38 +72,20 @@ namespace Casio880PEditor
         }
 
         /// <summary>
-        /// Update GOTO/GOSUB/ELSE/THEN references in a line based on line number mapping
+        /// Update all line number references in a line based on line number mapping
         /// </summary>
         public static string UpdateGotoGosubReferences(string line, Dictionary<int, int> lineNumberMap)
         {
-            // Update GOTO, GOSUB, and ELSE references
-            line = Regex.Replace(line, @"\b(GOTO|GOSUB|ELSE)\s+(\d+)", match =>
+            return LineReferenceRegex.Replace(line, match =>
             {
-                string command = match.Groups[1].Value;
-                if (int.TryParse(match.Groups[2].Value, out int oldLineNum))
-                {
-                    if (lineNumberMap.TryGetValue(oldLineNum, out int newLineNum))
-                    {
-                        return $"{command} {newLineNum}";
-                    }
-                }
-                return match.Value;
-            }, RegexOptions.IgnoreCase);
+                string numbers = Regex.Replace(match.Groups[3].Value, @"\d+", number =>
+                    int.TryParse(number.Value, out int oldLineNum) &&
+                    lineNumberMap.TryGetValue(oldLineNum, out int newLineNum)
+                        ? newLineNum.ToString()
+                        : number.Value);
 
-            // Update THEN references (e.g., IF A>0 THEN 100)
-            line = Regex.Replace(line, @"\bTHEN\s+(\d+)", match =>
-            {
-                if (int.TryParse(match.Groups[1].Value, out int oldLineNum))
-                {
-                    if (lineNumberMap.TryGetValue(oldLineNum, out int newLineNum))
-                    {
-                        return $"THEN {newLineNum}";
-                    }
-                }
-                return match.Value;
-            }, RegexOptions.IgnoreCase);
-
-            return line;
+                return match.Groups[1].Value + match.Groups[2].Value + numbers;
+            });
         }
 
         /// <summary>

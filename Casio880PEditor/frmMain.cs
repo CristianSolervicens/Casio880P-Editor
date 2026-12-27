@@ -5,6 +5,7 @@ namespace Casio880PEditor
         private CasioSerialPort _casioPort;
         private string? _currentFilePath;
         private bool _isModified;
+        private LibrarySheetForm? _librarySheetForm;
         private bool _isEditorInitialized = false;
         private bool _autoNumbering = true; // Match the menu default state
         private int _autoNumberIncrement = BasicLineNumbering.DEFAULT_INCREMENT;
@@ -115,7 +116,7 @@ namespace Casio880PEditor
             }
         }
 
-        private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
+        private async void Form1_FormClosing(object? sender, FormClosingEventArgs e)
         {
             if (_isModified)
             {
@@ -127,11 +128,14 @@ namespace Casio880PEditor
 
                 if (result == DialogResult.Yes)
                 {
-                    SaveFile();
-                    if (_isModified) // Save was cancelled
+                    // Saving is asynchronous and e.Cancel is only honored before the first await,
+                    // so keep the form open now and close it again once the save succeeds.
+                    e.Cancel = true;
+                    if (await SaveFileAsync())
                     {
-                        e.Cancel = true;
+                        BeginInvoke(Close);
                     }
+                    return;
                 }
                 else if (result == DialogResult.Cancel)
                 {
@@ -156,14 +160,14 @@ namespace Casio880PEditor
             OpenFile();
         }
 
-        private void SaveToolStripMenuItem_Click(object? sender, EventArgs e)
+        private async void SaveToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            SaveFile();
+            await SaveFileAsync();
         }
 
-        private void SaveAsToolStripMenuItem_Click(object? sender, EventArgs e)
+        private async void SaveAsToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            SaveFileAs();
+            await SaveFileAsAsync();
         }
 
         private void ExitToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -198,7 +202,7 @@ namespace Casio880PEditor
         {
             var result = MessageBox.Show(
                 "Before downloading, execute this on your calculator:\n\n" +
-                "LOAD \"COM0:5,N,8,1\"\n\n" +
+                "SAVE \"COM0:5\"\n\n" +
                 "Make sure the calculator is waiting for data before clicking OK.\n\n" +
                 "Note: Your BASIC program lines should have line numbers (e.g., 10, 20, 30...)",
                 "Download Instructions",
@@ -211,24 +215,83 @@ namespace Casio880PEditor
             }
         }
 
+        private void LibrarySheet1ToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            ShowLibrarySheet(Properties.Resources.LibrarySheet_1, "LibrarySheet-1");
+        }
+
+        private void LibrarySheet2ToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            ShowLibrarySheet(Properties.Resources.LibrarySheet_2, "LibrarySheet-2");
+        }
+
+        /// <summary>
+        /// Show a library sheet, reusing the window so only one sheet is visible at a time
+        /// </summary>
+        private void ShowLibrarySheet(Image sheet, string title)
+        {
+            if (_librarySheetForm == null || _librarySheetForm.IsDisposed)
+            {
+                _librarySheetForm = new LibrarySheetForm { Icon = Icon };
+            }
+
+            _librarySheetForm.ShowSheet(sheet, title);
+
+            if (!_librarySheetForm.Visible)
+                _librarySheetForm.Show(this);
+
+            _librarySheetForm.Activate();
+        }
+
         private void AboutToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            MessageBox.Show(
-                $"Casio FX-880P Program Editor\n\n" +
-                $"A text editor for Casio FX-880P BASIC programs\n" +
-                $"with COM port communication support.\n\n" +
-                $"Communication Settings:\n" +
-                $"Baud Rate: {CasioSerialPort.DEFAULT_BAUD_RATE}\n" +
-                $"Parity: {CasioSerialPort.DEFAULT_PARITY}\n" +
-                $"Data Bits: {CasioSerialPort.DEFAULT_DATA_BITS}\n" +
-                $"Stop Bits: {CasioSerialPort.DEFAULT_STOP_BITS}\n" +
-                $"Descriptor: {CasioSerialPort.DESCRIPTOR}\n" +
-                $"EOF Character: {_casioPort.EndOfFileCharacter}\n\n"+
-                "Author: Cristian Solervicéns\n"+
-                "Github: https://github.com/CSolervicens/Casio880PEditor",
-                "About",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            const string repositoryUrl = "https://github.com/CristianSolervicens/Casio880P-Editor";
+            const string wikiUrl = repositoryUrl + "/wiki";
+
+            // A TaskDialog is used because MessageBox doesn't support clickable links
+            var page = new TaskDialogPage
+            {
+                Caption = "About",
+                Heading = "Casio FX-880P Program Editor",
+                Text =
+                    $"A text editor for Casio FX-880P BASIC programs\n" +
+                    $"with COM port communication support.\n\n" +
+                    $"Communication Settings:\n" +
+                    $"Baud Rate: {CasioSerialPort.DEFAULT_BAUD_RATE}\n" +
+                    $"Parity: {CasioSerialPort.DEFAULT_PARITY}\n" +
+                    $"Data Bits: {CasioSerialPort.DEFAULT_DATA_BITS}\n" +
+                    $"Stop Bits: {CasioSerialPort.DEFAULT_STOP_BITS}\n" +
+                    $"Descriptor: {CasioSerialPort.DESCRIPTOR}\n" +
+                    $"EOF Character: {_casioPort.EndOfFileCharacter}\n\n" +
+                    $"Author: Cristian Solervicéns\n" +
+                    $"Github: <a href=\"{repositoryUrl}\">{repositoryUrl}</a>\n" +
+                    $"Wiki: <a href=\"{wikiUrl}\">{wikiUrl}</a>",
+                Icon = TaskDialogIcon.Information,
+                EnableLinks = true,
+                AllowCancel = true,
+                SizeToContent = true,
+                Buttons = { TaskDialogButton.OK }
+            };
+            page.LinkClicked += (_, args) => OpenUrl(args.LinkHref);
+
+            TaskDialog.ShowDialog(this, page);
+        }
+
+        private void OpenUrl(string url)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Error opening {url}: {ex.Message}",
+                    "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         private void EofCtrlZToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -491,8 +554,7 @@ namespace Casio880PEditor
 
                 if (result == DialogResult.Yes)
                 {
-                    SaveFile();
-                    if (_isModified) // Save was cancelled
+                    if (!await SaveFileAsync()) // Save failed or was cancelled
                         return;
                 }
                 else if (result == DialogResult.Cancel)
@@ -523,8 +585,7 @@ namespace Casio880PEditor
 
                 if (result == DialogResult.Yes)
                 {
-                    SaveFile();
-                    if (_isModified) // Save was cancelled
+                    if (!await SaveFileAsync()) // Save failed or was cancelled
                         return;
                 }
                 else if (result == DialogResult.Cancel)
@@ -562,14 +623,17 @@ namespace Casio880PEditor
             }
         }
 
-        private async void SaveFile()
+        /// <summary>
+        /// Save the program. Returns false if the save failed or was cancelled.
+        /// </summary>
+        private async Task<bool> SaveFileAsync()
         {
             if (!_isEditorInitialized)
-                return;
+                return false;
 
             if (string.IsNullOrEmpty(_currentFilePath))
             {
-                SaveFileAs();
+                return await SaveFileAsAsync();
             }
             else
             {
@@ -580,6 +644,7 @@ namespace Casio880PEditor
                     _isModified = false;
                     UpdateTitle();
                     UpdateStatus($"Saved: {Path.GetFileName(_currentFilePath)}");
+                    return true;
                 }
                 catch (Exception ex)
                 {
@@ -590,12 +655,14 @@ namespace Casio880PEditor
                         MessageBoxIcon.Error);
                 }
             }
+
+            return false;
         }
 
-        private async void SaveFileAs()
+        private async Task<bool> SaveFileAsAsync()
         {
             if (!_isEditorInitialized)
-                return;
+                return false;
 
             using SaveFileDialog saveDialog = new SaveFileDialog
             {
@@ -621,6 +688,7 @@ namespace Casio880PEditor
                     _isModified = false;
                     UpdateTitle();
                     UpdateStatus($"Saved as: {Path.GetFileName(saveDialog.FileName)}");
+                    return true;
                 }
                 catch (Exception ex)
                 {
@@ -631,6 +699,8 @@ namespace Casio880PEditor
                         MessageBoxIcon.Error);
                 }
             }
+
+            return false;
         }
 
         private async void AutoNumberingToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -659,7 +729,7 @@ namespace Casio880PEditor
 
             var result = MessageBox.Show(
                 "This will renumber all lines in multiples of 10\n" +
-                "and update all GOTO/GOSUB/THEN/ELSE references.\n\n" +
+                "and update all GOTO/GOSUB/THEN/ELSE/RESTORE/RESUME references.\n\n" +
                 "Do you want to continue?",
                 "Renumber Program",
                 MessageBoxButtons.YesNo,
@@ -688,11 +758,13 @@ namespace Casio880PEditor
                     _autoNumberIncrement);
 
                 await monacoEditor.SetTextAsync(renumbered);
+                _isModified = true;
+                UpdateTitle();
                 UpdateStatus("Program renumbered successfully");
 
                 MessageBox.Show(
                     "Program has been renumbered and all line references updated.\n" +
-                    "(GOTO, GOSUB, THEN, ELSE)",
+                    "(GOTO, GOSUB, THEN, ELSE, RESTORE, RESUME)",
                     "Renumber Complete",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);

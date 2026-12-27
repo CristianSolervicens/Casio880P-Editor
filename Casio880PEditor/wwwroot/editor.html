@@ -29,6 +29,31 @@
         let autoNumberIncrement = 10;
         let isUpdating = false;
 
+        // Reserved words, used for highlighting and for automatic uppercasing
+        const keywords = [
+            'PRINT', 'INPUT', 'LET', 'IF', 'THEN', 'ELSE', 'FOR', 'TO', 'STEP', 'NEXT',
+            'GOTO', 'GOSUB', 'RETURN', 'END', 'REM', 'DIM', 'READ', 'DATA', 'RESTORE',
+            'ON', 'DEF', 'FN', 'STOP', 'CONT', 'RUN', 'LIST', 'NEW', 'CLEAR',
+            'AND', 'OR', 'NOT', 'MOD', 'WHILE', 'WEND', 'DO', 'LOOP', 'UNTIL',
+            'BEEP', 'PAUSE', 'WAIT', 'CURSOR', 'LINE', 'CIRCLE', 'DEGREE', 'RADIAN',
+            'MODE', 'STAT', 'OPEN', 'CLOSE', 'SAVE', 'LOAD', 'MERGE', 'VERIFY',
+            'CLS', 'DEFSEG', 'EDIT', 'LPRINT', 'PASS', 'PLOT', 'RESUME', 'ALL', 'SET',
+            'TAB', 'TROFF', 'TRON', 'VAR', 'VARLIST', 'WRITE', 'ANGLE', 'LOCATE', 'LLIST'
+        ];
+
+        const functions = [
+            'ABS', 'SIN', 'COS', 'TAN', 'ATN', 'EXP', 'LOG', 'SQR', 'INT',
+            'SGN', 'RND', 'PEEK', 'POKE', 'CALL', 'USR', 'ASC', 'CHR', 'LEN',
+            'LEFT', 'RIGHT', 'MID', 'STR', 'VAL', 'INKEY',
+            'CHR$', 'LEFT$', 'RIGHT$', 'MID$', 'STR$', 'INKEY$', 'INPUT$', 'DSM$',
+            'ASN', 'ACS', 'LN', 'CUR', 'DEG', 'EOF', 'ERL', 'ERR', 'FACT', 'FIX', 'FRE',
+            'NCR', 'POINT', 'POS', 'PI', 'POL', 'REC', 'ROUND',
+            'HYPSIN', 'HYPCOS', 'HYPTAN', 'HYPASN', 'HYPACS', 'HYPATN'
+        ];
+
+        const reservedWords = new Set([...keywords, ...functions]);
+        let uppercasePending = false;
+
         require.config({ paths: { vs: 'monaco-editor/vs' } });
 
         require(['vs/editor/editor.main'], function () {
@@ -64,18 +89,9 @@
                 tokenPostfix: '.basic',
                 ignoreCase: true,
 
-                keywords: [
-                    'PRINT', 'INPUT', 'LET', 'IF', 'THEN', 'ELSE', 'FOR', 'TO', 'STEP', 'NEXT',
-                    'GOTO', 'GOSUB', 'RETURN', 'END', 'REM', 'DIM', 'READ', 'DATA', 'RESTORE',
-                    'ON', 'DEF', 'FN', 'STOP', 'CONT', 'RUN', 'LIST', 'NEW', 'CLEAR',
-                    'AND', 'OR', 'NOT', 'MOD', 'WHILE', 'WEND', 'DO', 'LOOP', 'UNTIL'
-                ],
+                keywords: keywords,
 
-                functions: [
-                    'ABS', 'SIN', 'COS', 'TAN', 'ATN', 'EXP', 'LOG', 'SQR', 'INT', 
-                    'SGN', 'RND', 'PEEK', 'POKE', 'CALL', 'USR', 'ASC', 'CHR', 'LEN',
-                    'LEFT', 'RIGHT', 'MID', 'STR', 'VAL', 'INKEY'
-                ],
+                functions: functions,
 
                 operators: [
                     '=', '>', '<', '<=', '>=', '<>', '+', '-', '*', '/', '^'
@@ -89,14 +105,21 @@
                         // Whitespace
                         { include: '@whitespace' },
 
-                        // Keywords
-                        [/\b(?:PRINT|INPUT|LET|IF|THEN|ELSE|FOR|TO|STEP|NEXT|GOTO|GOSUB|RETURN|END|REM|DIM|READ|DATA|RESTORE|ON|DEF|FN|STOP|CONT|RUN|LIST|NEW|CLEAR|AND|OR|NOT|MOD|WHILE|WEND|DO|LOOP|UNTIL)\b/i, 'keyword'],
+                        // Comments: REM or ' to the end of the line
+                        [/REM\b.*$/, 'comment'],
+                        [/'.*$/, 'comment'],
 
-                        // Functions
-                        [/\b(?:ABS|SIN|COS|TAN|ATN|EXP|LOG|SQR|INT|SGN|RND|PEEK|POKE|CALL|USR|ASC|CHR|LEN|LEFT|RIGHT|MID|STR|VAL|INKEY)\b/i, 'function'],
+                        // Keywords, functions and identifiers
+                        [/[A-Za-z_]\w*[$%]?/, {
+                            cases: {
+                                '@keywords': 'keyword',
+                                '@functions': 'function',
+                                '@default': 'identifier'
+                            }
+                        }],
 
-                        // Identifiers
-                        [/[A-Za-z_]\w*[$%]?/, 'identifier'],
+                        // File number marker (PRINT#, READ#, ...)
+                        [/#/, 'keyword'],
 
                         // Numbers
                         [/\d+(\.\d+)?([eE][-+]?\d+)?/, 'number'],
@@ -113,10 +136,6 @@
 
                     whitespace: [
                         [/[ \t\r\n]+/, ''],
-                    ],
-
-                    comment: [
-                        [/.*$/, 'comment'],
                     ],
 
                     string: [
@@ -213,9 +232,18 @@
             });
 
             // Notify on content change
-            editor.onDidChangeModelContent(function () {
+            editor.onDidChangeModelContent(function (e) {
                 if (!isUpdating) {
                     notifyTextChanged();
+                    if (!e.isUndoing && !e.isRedoing) scheduleUppercase();
+                }
+            });
+
+            // Moving the cursor away from a word also finishes it
+            editor.onDidChangeCursorPosition(function (e) {
+                const reasons = monaco.editor.CursorChangeReason;
+                if (!isUpdating && e.reason !== reasons.Undo && e.reason !== reasons.Redo) {
+                    scheduleUppercase();
                 }
             });
 
@@ -226,16 +254,84 @@
             notifyInitialized();
         });
 
-        // Get text content
+        // Find the reserved words of a line that are not in uppercase.
+        // Strings, comments and unquoted DATA values are left untouched.
+        function findLowercaseWords(line) {
+            const found = [];
+            let inData = false;
+
+            for (const match of line.matchAll(/"[^"]*"?|'.*|:|[A-Za-z_]\w*[$%]?/g)) {
+                const text = match[0];
+                if (text === ':') inData = false;
+                if (inData || !/^[A-Za-z_]/.test(text)) continue;
+
+                const upper = text.toUpperCase();
+                if (!reservedWords.has(upper)) continue;
+                if (text !== upper) {
+                    found.push({ start: match.index, end: match.index + text.length, upper: upper });
+                }
+                if (upper === 'REM') break;
+                if (upper === 'DATA') inData = true;
+            }
+            return found;
+        }
+
+        function uppercaseText(text) {
+            return text.replace(/[^\r\n]+/g, function (line) {
+                for (const word of findLowercaseWords(line)) {
+                    line = line.slice(0, word.start) + word.upper + line.slice(word.end);
+                }
+                return line;
+            });
+        }
+
+        // Uppercase reserved words in the editor. A word that still has the cursor in it or
+        // right after it may be unfinished ("to" in "total"), so it is skipped by default.
+        function uppercaseEditor(includeCurrentWord) {
+            const selections = editor.getSelections();
+            const edits = [];
+
+            editor.getModel().getLinesContent().forEach(function (line, index) {
+                const lineNumber = index + 1;
+                for (const word of findLowercaseWords(line)) {
+                    const isCurrent = selections.some(s => s.positionLineNumber === lineNumber &&
+                        s.positionColumn > word.start + 1 && s.positionColumn <= word.end + 1);
+                    if (isCurrent && !includeCurrentWord) continue;
+
+                    edits.push({
+                        range: new monaco.Range(lineNumber, word.start + 1, lineNumber, word.end + 1),
+                        text: word.upper
+                    });
+                }
+            });
+
+            if (edits.length > 0) editor.executeEdits('uppercase', edits, selections);
+        }
+
+        // Run after Monaco has finished the current edit and updated the cursor
+        function scheduleUppercase() {
+            if (uppercasePending) return;
+            uppercasePending = true;
+            queueMicrotask(function () {
+                uppercasePending = false;
+                uppercaseEditor(false);
+            });
+        }
+
+        // Get text content, with every reserved word in uppercase
         function getEditorText() {
-            return editor ? editor.getValue() : '';
+            if (!editor) return '';
+            isUpdating = true;
+            uppercaseEditor(true);
+            isUpdating = false;
+            return editor.getValue();
         }
 
         // Set text content
         function setEditorText(text) {
             if (!editor || isUpdating) return;
             isUpdating = true;
-            editor.setValue(text || '');
+            editor.setValue(uppercaseText(text || ''));
             isUpdating = false;
         }
 
@@ -251,7 +347,7 @@
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
                     type: 'textChanged',
-                    value: getEditorText()
+                    value: editor.getValue()
                 });
             }
         }

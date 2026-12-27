@@ -110,7 +110,14 @@ namespace Casio880PEditor
                     'COS', 'TAN', 'ATN', 'LOG', 'EXP', 'RND', 'LEFT$', 'RIGHT$', 'MID$',
                     'LEN', 'VAL', 'STR$', 'CHR$', 'ASC', 'PEEK', 'POKE', 'BEEP', 'PAUSE',
                     'WAIT', 'CURSOR', 'LINE', 'POINT', 'CIRCLE', 'DEGREE', 'RADIAN',
-                    'MODE', 'STAT', 'OPEN', 'CLOSE', 'SAVE', 'LOAD', 'MERGE', 'VERIFY'
+                    'MODE', 'STAT', 'OPEN', 'CLOSE', 'SAVE', 'LOAD', 'MERGE', 'VERIFY',
+                    'ASN', 'ACS', 'CLS', 'CUR', 'DEFSEG', 'DEG', 'DSM$', 'EDIT', 'EOF', 'ERL',
+                    'ERR', 'FACT', 'FIX', 'FRE', 'INKEY$', 'INPUT', 'INPUT$', 'LN', 'LPRINT',
+                    'MID$', 'NCR', 'PASS', 'PLOT', 'POINT', 'POS', 'PI', 'POL', 'PRINT#',
+                    'REC', 'READ#', 'REM', 'RESTORE#', 'RESUME', 'ROUND', 'ALL', 'SAVE#', 'SET',
+                    'TAB', 'TROFF', 'TRON', 'VAR', 'VARLIST', 'WRITE', 'ON', 'HYPASN', 'HYPACS',
+                    'HYPATN', 'HYPSIN', 'HYPCOS', 'HYPTAN', 'ANGLE', 'ASN', 'LOCATE', 'LLIST',
+                    'LLIST#', 
                 ],
                 operators: ['+', '-', '*', '/', '^', '=', '<', '>', '<=', '>=', '<>'],
                 tokenizer: {
