@@ -5,6 +5,7 @@ namespace Casio880PEditor
         private CasioSerialPort _casioPort;
         private string? _currentFilePath;
         private bool _isModified;
+        private LibrarySheetForm? _librarySheetForm;
         private bool _isEditorInitialized = false;
         private bool _autoNumbering = true; // Match the menu default state
         private int _autoNumberIncrement = BasicLineNumbering.DEFAULT_INCREMENT;
@@ -212,6 +213,34 @@ namespace Casio880PEditor
             {
                 DownloadFromCasio();
             }
+        }
+
+        private void LibrarySheet1ToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            ShowLibrarySheet(Properties.Resources.LibrarySheet_1, "LibrarySheet-1");
+        }
+
+        private void LibrarySheet2ToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            ShowLibrarySheet(Properties.Resources.LibrarySheet_2, "LibrarySheet-2");
+        }
+
+        /// <summary>
+        /// Show a library sheet, reusing the window so only one sheet is visible at a time
+        /// </summary>
+        private void ShowLibrarySheet(Image sheet, string title)
+        {
+            if (_librarySheetForm == null || _librarySheetForm.IsDisposed)
+            {
+                _librarySheetForm = new LibrarySheetForm { Icon = Icon };
+            }
+
+            _librarySheetForm.ShowSheet(sheet, title);
+
+            if (!_librarySheetForm.Visible)
+                _librarySheetForm.Show(this);
+
+            _librarySheetForm.Activate();
         }
 
         private void AboutToolStripMenuItem_Click(object? sender, EventArgs e)
