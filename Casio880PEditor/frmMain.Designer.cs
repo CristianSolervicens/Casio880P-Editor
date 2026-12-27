@@ -362,6 +362,7 @@
             monacoEditor.CreationProperties = null;
             monacoEditor.DefaultBackgroundColor = Color.White;
             monacoEditor.Dock = DockStyle.Fill;
+            monacoEditor.ImeMode = ImeMode.Off;
             monacoEditor.Location = new Point(0, 49);
             monacoEditor.Name = "monacoEditor";
             monacoEditor.Size = new Size(1000, 554);

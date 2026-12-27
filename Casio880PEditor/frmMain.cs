@@ -115,7 +115,7 @@ namespace Casio880PEditor
             }
         }
 
-        private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
+        private async void Form1_FormClosing(object? sender, FormClosingEventArgs e)
         {
             if (_isModified)
             {
@@ -127,11 +127,14 @@ namespace Casio880PEditor
 
                 if (result == DialogResult.Yes)
                 {
-                    SaveFile();
-                    if (_isModified) // Save was cancelled
+                    // Saving is asynchronous and e.Cancel is only honored before the first await,
+                    // so keep the form open now and close it again once the save succeeds.
+                    e.Cancel = true;
+                    if (await SaveFileAsync())
                     {
-                        e.Cancel = true;
+                        BeginInvoke(Close);
                     }
+                    return;
                 }
                 else if (result == DialogResult.Cancel)
                 {
@@ -156,14 +159,14 @@ namespace Casio880PEditor
             OpenFile();
         }
 
-        private void SaveToolStripMenuItem_Click(object? sender, EventArgs e)
+        private async void SaveToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            SaveFile();
+            await SaveFileAsync();
         }
 
-        private void SaveAsToolStripMenuItem_Click(object? sender, EventArgs e)
+        private async void SaveAsToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            SaveFileAs();
+            await SaveFileAsAsync();
         }
 
         private void ExitToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -181,7 +184,7 @@ namespace Casio880PEditor
         {
             var result = MessageBox.Show(
                 "Before uploading, execute this on your calculator:\n\n" +
-                "LOAD \"COM0:5,N,8,1\"\n\n" +
+                "LOAD \"COM0:5\"\n\n" +
                 "Make sure the calculator is waiting for data before clicking OK.\n\n" +
                 "Note: Your BASIC program lines should have line numbers (e.g., 10, 20, 30...)",
                 "Upload Instructions",
@@ -198,7 +201,7 @@ namespace Casio880PEditor
         {
             var result = MessageBox.Show(
                 "Before downloading, execute this on your calculator:\n\n" +
-                "LOAD \"COM0:5,N,8,1\"\n\n" +
+                "LOAD \"COM0:5\"\n\n" +
                 "Make sure the calculator is waiting for data before clicking OK.\n\n" +
                 "Note: Your BASIC program lines should have line numbers (e.g., 10, 20, 30...)",
                 "Download Instructions",
@@ -225,7 +228,7 @@ namespace Casio880PEditor
                 $"Descriptor: {CasioSerialPort.DESCRIPTOR}\n" +
                 $"EOF Character: {_casioPort.EndOfFileCharacter}\n\n"+
                 "Author: Cristian Solervicéns\n"+
-                "Github: https://github.com/CSolervicens/Casio880PEditor",
+                "Github: https://github.com/CristianSolervicens/Casio880PEditor",
                 "About",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -491,8 +494,7 @@ namespace Casio880PEditor
 
                 if (result == DialogResult.Yes)
                 {
-                    SaveFile();
-                    if (_isModified) // Save was cancelled
+                    if (!await SaveFileAsync()) // Save failed or was cancelled
                         return;
                 }
                 else if (result == DialogResult.Cancel)
@@ -523,8 +525,7 @@ namespace Casio880PEditor
 
                 if (result == DialogResult.Yes)
                 {
-                    SaveFile();
-                    if (_isModified) // Save was cancelled
+                    if (!await SaveFileAsync()) // Save failed or was cancelled
                         return;
                 }
                 else if (result == DialogResult.Cancel)
@@ -562,14 +563,17 @@ namespace Casio880PEditor
             }
         }
 
-        private async void SaveFile()
+        /// <summary>
+        /// Save the program. Returns false if the save failed or was cancelled.
+        /// </summary>
+        private async Task<bool> SaveFileAsync()
         {
             if (!_isEditorInitialized)
-                return;
+                return false;
 
             if (string.IsNullOrEmpty(_currentFilePath))
             {
-                SaveFileAs();
+                return await SaveFileAsAsync();
             }
             else
             {
@@ -580,6 +584,7 @@ namespace Casio880PEditor
                     _isModified = false;
                     UpdateTitle();
                     UpdateStatus($"Saved: {Path.GetFileName(_currentFilePath)}");
+                    return true;
                 }
                 catch (Exception ex)
                 {
@@ -590,12 +595,14 @@ namespace Casio880PEditor
                         MessageBoxIcon.Error);
                 }
             }
+
+            return false;
         }
 
-        private async void SaveFileAs()
+        private async Task<bool> SaveFileAsAsync()
         {
             if (!_isEditorInitialized)
-                return;
+                return false;
 
             using SaveFileDialog saveDialog = new SaveFileDialog
             {
@@ -621,6 +628,7 @@ namespace Casio880PEditor
                     _isModified = false;
                     UpdateTitle();
                     UpdateStatus($"Saved as: {Path.GetFileName(saveDialog.FileName)}");
+                    return true;
                 }
                 catch (Exception ex)
                 {
@@ -631,6 +639,8 @@ namespace Casio880PEditor
                         MessageBoxIcon.Error);
                 }
             }
+
+            return false;
         }
 
         private async void AutoNumberingToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -659,7 +669,7 @@ namespace Casio880PEditor
 
             var result = MessageBox.Show(
                 "This will renumber all lines in multiples of 10\n" +
-                "and update all GOTO/GOSUB/THEN/ELSE references.\n\n" +
+                "and update all GOTO/GOSUB/THEN/ELSE/RESTORE/RESUME references.\n\n" +
                 "Do you want to continue?",
                 "Renumber Program",
                 MessageBoxButtons.YesNo,
@@ -688,11 +698,13 @@ namespace Casio880PEditor
                     _autoNumberIncrement);
 
                 await monacoEditor.SetTextAsync(renumbered);
+                _isModified = true;
+                UpdateTitle();
                 UpdateStatus("Program renumbered successfully");
 
                 MessageBox.Show(
                     "Program has been renumbered and all line references updated.\n" +
-                    "(GOTO, GOSUB, THEN, ELSE)",
+                    "(GOTO, GOSUB, THEN, ELSE, RESTORE, RESUME)",
                     "Renumber Complete",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
