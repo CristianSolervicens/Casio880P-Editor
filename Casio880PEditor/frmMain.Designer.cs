@@ -51,8 +51,6 @@
             eofCtrlDToolStripMenuItem = new ToolStripMenuItem();
             eofNoneToolStripMenuItem = new ToolStripMenuItem();
             librarySheetToolStripMenuItem = new ToolStripMenuItem();
-            librarySheet1ToolStripMenuItem = new ToolStripMenuItem();
-            librarySheet2ToolStripMenuItem = new ToolStripMenuItem();
             helpToolStripMenuItem = new ToolStripMenuItem();
             aboutToolStripMenuItem = new ToolStripMenuItem();
             toolStrip = new ToolStrip();
@@ -232,24 +230,10 @@
             // 
             // librarySheetToolStripMenuItem
             // 
-            librarySheetToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { librarySheet1ToolStripMenuItem, librarySheet2ToolStripMenuItem });
             librarySheetToolStripMenuItem.Name = "librarySheetToolStripMenuItem";
             librarySheetToolStripMenuItem.Size = new Size(84, 20);
             librarySheetToolStripMenuItem.Text = "&LibrarySheet";
-            // 
-            // librarySheet1ToolStripMenuItem
-            // 
-            librarySheet1ToolStripMenuItem.Name = "librarySheet1ToolStripMenuItem";
-            librarySheet1ToolStripMenuItem.Size = new Size(180, 22);
-            librarySheet1ToolStripMenuItem.Text = "LibrarySheet-&1";
-            librarySheet1ToolStripMenuItem.Click += LibrarySheet1ToolStripMenuItem_Click;
-            // 
-            // librarySheet2ToolStripMenuItem
-            // 
-            librarySheet2ToolStripMenuItem.Name = "librarySheet2ToolStripMenuItem";
-            librarySheet2ToolStripMenuItem.Size = new Size(180, 22);
-            librarySheet2ToolStripMenuItem.Text = "LibrarySheet-&2";
-            librarySheet2ToolStripMenuItem.Click += LibrarySheet2ToolStripMenuItem_Click;
+            librarySheetToolStripMenuItem.Click += LibrarySheetToolStripMenuItem_Click;
             // 
             // helpToolStripMenuItem
             // 
@@ -444,8 +428,6 @@
         private ToolStripMenuItem eofCtrlDToolStripMenuItem;
         private ToolStripMenuItem eofNoneToolStripMenuItem;
         private ToolStripMenuItem librarySheetToolStripMenuItem;
-        private ToolStripMenuItem librarySheet1ToolStripMenuItem;
-        private ToolStripMenuItem librarySheet2ToolStripMenuItem;
         private ToolStripMenuItem helpToolStripMenuItem;
         private ToolStripMenuItem aboutToolStripMenuItem;
         private ToolStrip toolStrip;

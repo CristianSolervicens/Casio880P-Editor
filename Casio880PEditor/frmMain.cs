@@ -215,30 +215,13 @@ namespace Casio880PEditor
             }
         }
 
-        private void LibrarySheet1ToolStripMenuItem_Click(object? sender, EventArgs e)
-        {
-            ShowLibrarySheet(Properties.Resources.LibrarySheet_1, "LibrarySheet-1");
-        }
-
-        private void LibrarySheet2ToolStripMenuItem_Click(object? sender, EventArgs e)
-        {
-            ShowLibrarySheet(Properties.Resources.LibrarySheet_2, "LibrarySheet-2");
-        }
-
-        /// <summary>
-        /// Show a library sheet, reusing the window so only one sheet is visible at a time
-        /// </summary>
-        private void ShowLibrarySheet(Image sheet, string title)
+        private void LibrarySheetToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             if (_librarySheetForm == null || _librarySheetForm.IsDisposed)
             {
                 _librarySheetForm = new LibrarySheetForm { Icon = Icon };
-            }
-
-            _librarySheetForm.ShowSheet(sheet, title);
-
-            if (!_librarySheetForm.Visible)
                 _librarySheetForm.Show(this);
+            }
 
             _librarySheetForm.Activate();
         }

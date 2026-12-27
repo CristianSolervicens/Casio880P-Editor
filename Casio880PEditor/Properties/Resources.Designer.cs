@@ -63,19 +63,9 @@ namespace Casio880PEditor.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap LibrarySheet_1 {
+        internal static System.Drawing.Bitmap LibrarySheetTitle {
             get {
-                object obj = ResourceManager.GetObject("LibrarySheet_1", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap LibrarySheet_2 {
-            get {
-                object obj = ResourceManager.GetObject("LibrarySheet_2", resourceCulture);
+                object obj = ResourceManager.GetObject("LibrarySheetTitle", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
