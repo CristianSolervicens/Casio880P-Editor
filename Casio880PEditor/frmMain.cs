@@ -77,6 +77,7 @@ namespace Casio880PEditor
             {
                 _isModified = true;
                 UpdateTitle();
+                UpdateStatus($"Modified: {(string.IsNullOrEmpty(_currentFilePath) ? "Untitled" : Path.GetFileName(_currentFilePath))} - unsaved changes");
             }
         }
 
