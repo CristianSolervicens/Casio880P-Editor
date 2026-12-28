@@ -21,6 +21,32 @@ namespace Casio880PEditor
         }
 
         /// <summary>
+        /// WebView2 raises this for accelerator keys pressed in the page, which never reach
+        /// the menu on their own. Forward those that are menu shortcuts.
+        /// </summary>
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+
+            if (e.Handled || !ToolStripManager.IsShortcutDefined(e.KeyData))
+                return;
+
+            e.Handled = true;
+            Keys keyData = e.KeyData;
+
+            // Run it after this event returns: opening a dialog inside a WebView2 event can hang
+            BeginInvoke(() =>
+            {
+                // The form is disabled while a dialog is open, e.g. when the key is held down
+                if (FindForm() is not { CanFocus: true })
+                    return;
+
+                Message msg = Message.Create(Handle, 0x0100 /* WM_KEYDOWN */, (IntPtr)(int)(keyData & Keys.KeyCode), IntPtr.Zero);
+                ProcessCmdKey(ref msg, keyData);
+            });
+        }
+
+        /// <summary>
         /// Initialize the Monaco Editor with Casio BASIC syntax highlighting
         /// </summary>
         public async Task InitializeAsync()
@@ -33,6 +59,9 @@ namespace Casio880PEditor
             try
             {
                 await EnsureCoreWebView2Async(null);
+
+                // Browser keys clash with the menu (F5 would reload the page and lose the text)
+                CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
 
                 // Use local HTML file
                 string htmlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "editor.html");

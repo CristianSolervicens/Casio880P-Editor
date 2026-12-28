@@ -31,6 +31,7 @@ There is no test project or lint configuration. `test-program.bas` is a sample p
 - In `editor.html`, the tokenizer matches a whole word and looks it up in the `keywords` and `functions` arrays; add new words there. Include the `$` in names such as `LEFT$`, but not a trailing `#`, which has its own rule.
 - `editor.html` uses the same arrays to uppercase reserved words once the cursor leaves them, and on `setEditorText`/`getEditorText`. Strings, comments and unquoted `DATA` values are skipped.
 - `setEditorText` in `editor.html` suppresses `textChanged`, so C# code that replaces the text must set `_isModified` and call `UpdateTitle()` itself.
+- Keys pressed in the page never reach the menu. `MonacoEditor.OnKeyDown` forwards any `ShortcutKeys` defined on a menu item, so new shortcuts need no extra code but take precedence over Monaco's own bindings.
 - Use `GetTextAsync`/`SetTextAsync`. The synchronous `EditorText` property blocks on those tasks and can deadlock on the UI thread.
 - `SaveFileAsync()` and `SaveFileAsAsync()` return `false` if the save failed or was cancelled; await them before discarding text. `Form1_FormClosing` sets `e.Cancel` before awaiting the save, then closes the form again.
 
