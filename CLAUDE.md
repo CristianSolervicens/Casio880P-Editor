@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Windows-only WinForms app (`net10.0-windows`) for editing CASIO FX-880P BASIC programs and transferring them to and from the calculator over a serial (COM) port. The editor is Monaco hosted in WebView2. The README and commit messages are in Spanish; UI strings and code comments are in English.
+Windows-only WinForms app (`net10.0-windows`) for editing CASIO FX-880P BASIC programs and transferring them to and from the calculator over a serial (COM) port. The editor is Monaco hosted in WebView2. The README and wiki are in English and Spanish; commit messages are in Spanish; UI strings and code comments are in English.
 
 ## Commands
 
