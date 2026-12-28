@@ -87,6 +87,7 @@ namespace Casio880PEditor
                 : Path.GetFileName(_currentFilePath);
             string modified = _isModified ? "*" : "";
             Text = $"{fileName}{modified} - Casio FX-880P Program Editor";
+            modifiedStatusLabel.Visible = _isModified;
         }
 
         private void UpdateStatus(string message)
@@ -579,7 +580,7 @@ namespace Casio880PEditor
 
             using OpenFileDialog openDialog = new OpenFileDialog
             {
-                Filter = "CASIO Files (*.cas)|*.cas|BASIC Files (*.bas)|*.bas|Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
+                Filter = "CASIO Files (*.cas;*.bas;*.fx;*.txt)|*.cas;*.bas;*.fx;*.txt|All Files (*.*)|*.*",
                 FilterIndex = 1,
                 Title = "Open Casio BASIC Program"
             };

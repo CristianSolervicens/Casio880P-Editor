@@ -66,6 +66,7 @@
             downloadButton = new ToolStripButton();
             statusStrip = new StatusStrip();
             statusLabel = new ToolStripStatusLabel();
+            modifiedStatusLabel = new ToolStripStatusLabel();
             comStatusLabel = new ToolStripStatusLabel();
             monacoEditor = new MonacoEditor();
             menuStrip.SuspendLayout();
@@ -342,7 +343,7 @@
             // 
             // statusStrip
             // 
-            statusStrip.Items.AddRange(new ToolStripItem[] { statusLabel, comStatusLabel });
+            statusStrip.Items.AddRange(new ToolStripItem[] { statusLabel, modifiedStatusLabel, comStatusLabel });
             statusStrip.Location = new Point(0, 603);
             statusStrip.Name = "statusStrip";
             statusStrip.Size = new Size(1000, 22);
@@ -356,6 +357,16 @@
             statusLabel.Spring = true;
             statusLabel.Text = "Ready";
             statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // modifiedStatusLabel
+            // 
+            modifiedStatusLabel.ForeColor = Color.Firebrick;
+            modifiedStatusLabel.Margin = new Padding(0, 3, 12, 2);
+            modifiedStatusLabel.Name = "modifiedStatusLabel";
+            modifiedStatusLabel.Size = new Size(65, 17);
+            modifiedStatusLabel.Text = "● Modified";
+            modifiedStatusLabel.ToolTipText = "The program has unsaved changes";
+            modifiedStatusLabel.Visible = false;
             // 
             // comStatusLabel
             // 
@@ -443,6 +454,7 @@
         private ToolStripButton downloadButton;
         private StatusStrip statusStrip;
         private ToolStripStatusLabel statusLabel;
+        private ToolStripStatusLabel modifiedStatusLabel;
         private ToolStripStatusLabel comStatusLabel;
         private MonacoEditor monacoEditor;
     }
